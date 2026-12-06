@@ -1,0 +1,17 @@
+{
+  "name": "S1B Red Team",
+  "bg": "#120a1a",
+  "text": "#ecdfff",
+  "accent": "#ff2a5f",
+  "background": {
+    "scene": "s1b-red-team.js",
+    "sky": [
+      "#06030a",
+      "#0a0511",
+      "#0f0717",
+      "#170a1f"
+    ],
+    "speed": 1,
+    "veil": 0.35
+  }
+}
