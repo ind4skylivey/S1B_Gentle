@@ -18,7 +18,8 @@
     "errCont": "#3d0710",
     "code": "#ff6f91",
     "outline": "#5a2a33",
-    "outlineVar": "#432028"
+    "outlineVar": "#432028",
+    "fgDim": "#964859"
   },
   "colors": {
     "accent": "accent",
@@ -29,7 +30,7 @@
     "error": "err",
     "warning": "warn",
     "muted": "fgMuted",
-    "dim": "outlineVar",
+    "dim": "fgDim",
     "text": "",
     "thinkingText": "fgMuted",
     "selectedBg": "bgAlt2",
@@ -65,7 +66,7 @@
     "syntaxType": "code",
     "syntaxOperator": "accent",
     "syntaxPunctuation": "fgMuted",
-    "thinkingOff": "outlineVar",
+    "thinkingOff": "fgDim",
     "thinkingMinimal": "outline",
     "thinkingLow": "info",
     "thinkingMedium": "code",
@@ -93,7 +94,6 @@
         0.78,
         0.7
       ]
-    },
-    "effects": []
+    }
   }
 }

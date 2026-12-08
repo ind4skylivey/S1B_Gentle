@@ -3,10 +3,11 @@
 // a shadow crawls across it toward totality (ECLIPSE %), and every 9 s a red
 // shockwave leaves the moon and sends the embers up in a burst.
 
-const BLOOD = '#ff1744', CORAL = '#ff8a65', EMBER = '#ffab40', ROSE = '#ff6f91';
+const BLOOD = '#ff1744', CORAL = '#ff8a65', EMBER = '#ffab40', ROSE = '#ff6f91', SOOT = '#a65c64';
 const INK = '#070204', HOT = '#ffe2d6', PALE = '#f3d2cc', DIM = '#5c1a22';
 const L = 290, LB = 96;
-const EC = 48, SH = 9, EMBERS = 90, ASH = 24;
+const M = 14, MT = 50;                       // HUD edge margin; MT keeps it clear of the tab bar
+const ECLIPSE_PERIOD = 48, SHOCK_PERIOD = 9, EMBERS = 90, ASH = 24;
 // Relay beacons on the antennas (picture coords) and their names.
 const RELAYS = [[.035, .31], [.095, .46], [.165, .44], [.23, .46], [.27, .6], [.30, .70], [.38, .77]];
 const BLIPS = ['SAT-3', 'UAV-12', 'RELAY-X', 'DRONE-7', 'ORB-2', 'GHOST', 'NODE-66'];
@@ -38,14 +39,13 @@ SCENES['s1b-blood-moon'] = {
     const im = g.image;
     const px = (u) => im ? im.x + u * im.w : u * W, py = (v) => im ? im.y + v * im.h : v * H;
     const sc = im ? im.w : W;
-    const m = 14, mt = 50;
     const mx = px(.82), my = py(.75), R = sc * .108;
 
     // Eclipse phase: shadow crosses in, holds at totality, slides out.
-    const ep = (t % EC) / EC;
+    const ep = (t % ECLIPSE_PERIOD) / ECLIPSE_PERIOD;
     const ecl = ep < .7 ? smoothstep(0, .7, ep) : ep < .85 ? 1 : 1 - smoothstep(.85, 1, ep);
     const pct = Math.round(ecl * 100), total = pct >= 100;
-    const shp = t % SH, shk = Math.floor(t / SH);
+    const shp = t % SHOCK_PERIOD, shk = Math.floor(t / SHOCK_PERIOD);
 
     // The moon breathes; at totality its rim burns.
     const pulse = .5 + .5 * Math.sin(t * .8);
@@ -102,7 +102,7 @@ SCENES['s1b-blood-moon'] = {
       lt(g, hxp + 8, hyp + 8, 'ORB-' + (o + 1), EMBER, .8, 8, true);
     }
 
-    // Shockwave from the moon, two rings, every SH seconds.
+    // Shockwave from the moon, two rings, every SHOCK_PERIOD seconds.
     if (shp < 3.2) {
       for (let w = 0; w < 2; w++) {
         const q = (shp - w * .3) / 3; if (q <= 0 || q >= 1) continue;
@@ -137,39 +137,40 @@ SCENES['s1b-blood-moon'] = {
       const span = H + 40;
       const y = H + 20 - ((hash(i, 11) * span + t * (8 + 10 * hash(i, 12))) % span);
       const x = (hash(i, 13) * W + t * 9 + 60 * noise(i, t * .1)) % W;
-      g.rect(x, y, 2, 2, '#a65c64', .22);
+      g.rect(x, y, 2, 2, SOOT, .22);
     }
 
     // Calm the middle.
     g.glow(W * .45, H * .45, S * .4, INK, .5);
 
     // Eclipse readout above the moon.
-    const ox = Math.min(W - 110, mx), oy = Math.max(mt + 70, my - R3 - 70);
+    const ox = Math.min(W - 110, mx), oy = Math.max(MT + 70, my - R3 - 70);
     g.text(ox, oy, total ? 'TOTALITY' : 'ECLIPSE ' + pct + '%', total ? HOT : BLOOD, total && (t * 2) % 1 < .3 ? .5 : 1, 20, true);
     g.rect(ox - 80, oy + 16, 160, 4, DIM, .7);
     g.rect(ox - 80, oy + 16, 160 * ecl, 4, BLOOD, 1);
-    const left = Math.max(0, Math.round((1 - Math.min(1, ep / .7)) * EC * .7));
-    g.text(ox, oy + 31, total ? 'BLOOD RITE ACTIVE' : 'T-' + pad(Math.floor(left / 60), 2) + ':' + pad(left % 60, 2) + ' TO TOTALITY', CORAL, .85, 10, true);
+    const left = Math.max(0, Math.round((1 - Math.min(1, ep / .7)) * ECLIPSE_PERIOD * .7));
+    g.text(ox, oy + 31, total ? 'BLOOD RITE ACTIVE' : ep >= .85 ? 'EGRESS  UMBRA RECEDING' : 'T-' + pad(Math.floor(left / 60), 2) + ':' + pad(left % 60, 2) + ' TO TOTALITY', CORAL, .85, 10, true);
     g.text(ox, oy + 44, 'LUNAR LOCK  AZ ' + (214.7 + Math.sin(t * .1) * .4).toFixed(1) + '  EL ' + (12.3 + Math.cos(t * .1) * .3).toFixed(1), PALE, .65, 9);
 
     // HUD frame.
     const cb = S * .05;
-    for (const c of [[m, mt, 1, 1], [W - m, mt, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
-      g.line(c[0], c[1], c[0] + c[2] * cb, c[1], BLOOD, .95, 2.5);
-      g.line(c[0], c[1], c[0], c[1] + c[3] * cb, BLOOD, .95, 2.5);
+    for (let q = 0; q < 4; q++) {
+      const dx = q & 1 ? -1 : 1, dy = q & 2 ? -1 : 1, x = dx > 0 ? M : W - M, y = dy > 0 ? MT : H - M;
+      g.line(x, y, x + dx * cb, y, BLOOD, .95, 2.5);
+      g.line(x, y, x, y + dy * cb, BLOOD, .95, 2.5);
     }
     const tk = S * .025;
-    for (let x = m + cb + tk, i = 0; x < W - m - cb; x += tk, i++) {
+    for (let x = M + cb + tk, i = 0; x < W - M - cb; x += tk, i++) {
       const big = i % 5 === 0;
-      g.line(x, mt, x, mt + (big ? 7 : 3), ROSE, big ? .6 : .3, 1);
-      g.line(x, H - m, x, H - m - (big ? 7 : 3), ROSE, big ? .6 : .3, 1);
+      g.line(x, MT, x, MT + (big ? 7 : 3), ROSE, big ? .6 : .3, 1);
+      g.line(x, H - M, x, H - M - (big ? 7 : 3), ROSE, big ? .6 : .3, 1);
     }
 
     // Status line.
     const clock = Math.floor(t);
-    lt(g, L + 22, mt + 18, 'S1B//BLOOD OPS', BLOOD, 1, 12, true);
-    lt(g, L + 140, mt + 18, `RITE 0x${hx8(shk).slice(0, 6)}   T+${pad(Math.floor(clock / 3600), 2)}:${pad(Math.floor(clock / 60) % 60, 2)}:${pad(clock % 60, 2)}   ECLIPSE ${pad(pct, 3)}%   RELAYS ${RELAYS.length}/${RELAYS.length}   PULSE ${pad(shk % 1000, 3)}`, PALE, .85, 11);
-    if (Math.floor(t * 1.2) % 2) g.circle(L + 14, mt + 18, 3, BLOOD, .9);
+    lt(g, L + 22, MT + 18, 'S1B//BLOOD OPS', BLOOD, 1, 12, true);
+    lt(g, L + 140, MT + 18, `RITE 0x${hx8(shk).slice(0, 6)}   T+${pad(Math.floor(clock / 3600), 2)}:${pad(Math.floor(clock / 60) % 60, 2)}:${pad(clock % 60, 2)}   ECLIPSE ${pad(pct, 3)}%   RELAYS ${RELAYS.length}/${RELAYS.length}   PULSE ${pad(shk % 1000, 3)}`, PALE, .85, 11);
+    if (Math.floor(t * 1.2) % 2) g.circle(L + 14, MT + 18, 3, BLOOD, .9);
 
     // Ops log, bottom left.
     const rate = 1.7, head = Math.floor(t / rate), slide = smoothstep(0, .25, (t / rate) % 1);
@@ -184,10 +185,10 @@ SCENES['s1b-blood-moon'] = {
     }
 
     // Identity, top right.
-    sigil(g, W - 58, mt + 56, 26, t);
+    sigil(g, W - 58, MT + 56, 26, t);
 
     // Scanlines and a slow red band.
-    for (let y = 0; y < H; y += 4) g.rect(0, y, W, 1, INK, .13);
+    for (let y = 0; y < H; y += 6) g.rect(0, y, W, 1, INK, .13);
     const band = ((t * 45) % (H + 160)) - 80;
     g.gradient(0, band, W, 80, 180, '#ff174400', '#ff1744', .06);
   },

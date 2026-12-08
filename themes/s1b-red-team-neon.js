@@ -6,6 +6,7 @@
 const CRIMSON = '#ff2a5f', CYAN = '#00e5ff', VIOLET = '#c792ff', GREEN = '#39ff88', AMBER = '#ffb000';
 const INK = '#07030c', HOT = '#ffe0ea', PALE = '#e6d6ff', DIM = '#5a3a78';
 const L = 290, LB = 96;                      // clear the left workspace panel and the bottom buttons
+const M = 14, MT = 50;                       // HUD edge margin; MT keeps it clear of the tab bar
 
 // Neon signs on the picture: box u0, v0, u1, v1, color, id.
 const SIGNS = [[.115, .05, .17, .70, CRIMSON, 'SIGN-0x1F'], [.82, .05, .875, .68, CYAN, 'SIGN-0x2C'],
@@ -48,7 +49,6 @@ SCENES['s1b-red-team-neon'] = {
     const im = g.image;
     const px = (u) => im ? im.x + u * im.w : u * W, py = (v) => im ? im.y + v * im.h : v * H;
     const sc = im ? im.w : W;
-    const m = 14, mt = 50;
 
     // Surge envelope: two quick flashes and a decay, about every 12.5 s.
     const sp = (t + 5.2) % SURGE, sk = Math.floor((t + 5.2) / SURGE);
@@ -56,7 +56,7 @@ SCENES['s1b-red-team-neon'] = {
 
     // Neon signs: steady breath, random stutters, HUD brackets with a hijack tag.
     for (let i = 0; i < SIGNS.length; i++) {
-      const s = SIGNS[i], x0 = px(s[0]), y0 = Math.max(mt + 6, py(s[1])), x1 = px(s[2]), y1 = py(s[3]);
+      const s = SIGNS[i], x0 = px(s[0]), y0 = Math.max(MT + 6, py(s[1])), x1 = px(s[2]), y1 = py(s[3]);
       const dead = hash(Math.floor(t * 9), i) > .94 ? .3 : 1;
       const br = (.7 + .3 * Math.sin(t * (.9 + i * .2) + i)) * dead;
       g.glow((x0 + x1) / 2, (y0 + y1) / 2, sc * .05, s[4], .14 * br + .14 * surge);
@@ -80,11 +80,11 @@ SCENES['s1b-red-team-neon'] = {
     }
 
     // Hex packet streams: one column at each side, scrolling up.
-    const off = t * 22, rows = Math.floor((H - mt - LB - 40) / HEXROW);
+    const off = t * 22, rows = Math.floor((H - MT - LB - 40) / HEXROW);
     for (let side = 0; side < 2; side++) {
       const x = side ? W - 132 : L + 18;
       for (let r = 0; r < rows; r++) {
-        const y = mt + 40 + r * HEXROW - (off % HEXROW);
+        const y = MT + 40 + r * HEXROW - (off % HEXROW);
         const id = r + Math.floor(off / HEXROW) + side * 977;
         const hot = hash(id, 5) > .93;
         const a = smoothstep(0, 4, r) * smoothstep(rows, rows - 4, r) * (hot ? .95 : .4);
@@ -127,7 +127,7 @@ SCENES['s1b-red-team-neon'] = {
       lt(g, x + 7, y, 'PWN', CRIMSON, .7 - j * .15, 8, true);
     }
 
-    // Power surge: a jagged neon arc between two signs and a flash on the sides.
+    // Power surge: a jagged neon arc from a sign to a window and a flash on the sides.
     if (surge > 0) {
       const A = SIGNS[sk % 2 ? 0 : 1], Bs = WIN[(sk * 5) % WIN.length];
       const x0 = px((A[0] + A[2]) / 2), y0 = py(A[1] + .1), x1 = px(Bs[0]), y1 = py(Bs[1]);
@@ -142,7 +142,7 @@ SCENES['s1b-red-team-neon'] = {
       g.glow(x1, y1, 80, HOT, .4 * surge);
       g.rect(0, 0, W * .22, H, sk % 2 ? CRIMSON : CYAN, .07 * surge);
       g.rect(W * .78, 0, W * .22, H, sk % 2 ? CYAN : CRIMSON, .07 * surge);
-      if (sp > .05) g.text(W / 2, mt + 40, '!! POWER SURGE // GRID ' + (sk % 9 + 1) + ' !!', HOT, Math.min(1, surge * 1.4), 12, true);
+      if (sp > .05) g.text(W / 2, MT + 40, '!! POWER SURGE // GRID ' + (sk % 9 + 1) + ' !!', HOT, Math.min(1, surge * 1.4), 12, true);
     }
 
     // Calm the middle where the chat sits.
@@ -150,25 +150,26 @@ SCENES['s1b-red-team-neon'] = {
 
     // HUD frame: corner brackets and ruler ticks.
     const cb = S * .05;
-    for (const c of [[m, mt, 1, 1], [W - m, mt, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
-      g.line(c[0], c[1], c[0] + c[2] * cb, c[1], CRIMSON, .95, 2.5);
-      g.line(c[0], c[1], c[0], c[1] + c[3] * cb, CYAN, .95, 2.5);
+    for (let q = 0; q < 4; q++) {
+      const dx = q & 1 ? -1 : 1, dy = q & 2 ? -1 : 1, x = dx > 0 ? M : W - M, y = dy > 0 ? MT : H - M;
+      g.line(x, y, x + dx * cb, y, CRIMSON, .95, 2.5);
+      g.line(x, y, x, y + dy * cb, CYAN, .95, 2.5);
     }
     const tk = S * .025;
-    for (let x = m + cb + tk, i = 0; x < W - m - cb; x += tk, i++) {
+    for (let x = M + cb + tk, i = 0; x < W - M - cb; x += tk, i++) {
       const big = i % 5 === 0;
-      g.line(x, mt, x, mt + (big ? 7 : 3), VIOLET, big ? .65 : .35, 1);
-      g.line(x, H - m, x, H - m - (big ? 7 : 3), VIOLET, big ? .65 : .35, 1);
+      g.line(x, MT, x, MT + (big ? 7 : 3), VIOLET, big ? .65 : .35, 1);
+      g.line(x, H - M, x, H - M - (big ? 7 : 3), VIOLET, big ? .65 : .35, 1);
     }
 
     // Status line: intrusion counter, trace level, clock.
     const clock = Math.floor(t);
     const intr = 37 + k, trace = Math.floor(100 * ((t % 40) / 40));
-    lt(g, L + 22, mt + 18, 'S1B//NETRUN', CRIMSON, 1, 12, true);
-    lt(g, L + 120, mt + 18, `NEO-SANTIAGO GRID   T+${pad(Math.floor(clock / 3600), 2)}:${pad(Math.floor(clock / 60) % 60, 2)}:${pad(clock % 60, 2)}   INTRUSIONS ${pad(intr, 4)}   TRACE ${pad(trace, 2)}%`, PALE, .85, 11);
-    if (Math.floor(t * 1.5) % 2) g.circle(L + 14, mt + 18, 3, CRIMSON, .9);
-    g.rect(L + 120, mt + 28, 180, 3, DIM, .6);
-    g.rect(L + 120, mt + 28, 180 * trace / 100, 3, trace > 80 ? CRIMSON : CYAN, .9);
+    lt(g, L + 22, MT + 18, 'S1B//NETRUN', CRIMSON, 1, 12, true);
+    lt(g, L + 120, MT + 18, `NEO-GRID 7   T+${pad(Math.floor(clock / 3600), 2)}:${pad(Math.floor(clock / 60) % 60, 2)}:${pad(clock % 60, 2)}   INTRUSIONS ${pad(intr, 4)}   TRACE ${pad(trace, 2)}%`, PALE, .85, 11);
+    if (Math.floor(t * 1.5) % 2) g.circle(L + 14, MT + 18, 3, CRIMSON, .9);
+    g.rect(L + 120, MT + 28, 180, 3, DIM, .6);
+    g.rect(L + 120, MT + 28, 180 * trace / 100, 3, trace > 80 ? CRIMSON : CYAN, .9);
 
     // Packet log, bottom left, scrolling up.
     const rate = 1.4, head = Math.floor(t / rate), slide = smoothstep(0, .25, (t / rate) % 1);
@@ -186,7 +187,7 @@ SCENES['s1b-red-team-neon'] = {
     sigil(g, W - 58, H - LB - 18, 26, t, CRIMSON, CYAN);
 
     // Scanlines, a rolling band and a rare tear.
-    for (let y = 0; y < H; y += 4) g.rect(0, y, W, 1, INK, .13);
+    for (let y = 0; y < H; y += 6) g.rect(0, y, W, 1, INK, .13);
     const band = ((t * 60) % (H + 160)) - 80;
     g.gradient(0, band, W, 80, 180, '#00e5ff00', '#00e5ff', .05);
     if (hash(Math.floor(t * 5), 77) > .9) {

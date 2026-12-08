@@ -6,6 +6,7 @@
 const MAGENTA = '#ff2bd6', CYAN = '#2de2e6', VIOLET = '#9d7bff', LIME = '#7dff6a', YELLOW = '#f9f871';
 const INK = '#06030d', HOT = '#fff0ff', PALE = '#e6dcff', DIM = '#3c2a66';
 const L = 290, LB = 96;
+const M = 14, MT = 50;                       // HUD edge margin; MT keeps it clear of the tab bar
 const BURST = 4, BDUR = .75, BARS = 22, COLS = 4, GROW = 18;
 const GL = '0123456789ABCDEF#$%&@<>/\\|=+*';
 const LOGS = [['CORRUPT', 'frame 0x3f2 datamosh'], ['SIGNAL', 'carrier lock lost'], ['RGB', 'channel split 6px'],
@@ -14,15 +15,15 @@ const LOGS = [['CORRUPT', 'frame 0x3f2 datamosh'], ['SIGNAL', 'carrier lock lost
 const TAGC = { CORRUPT: MAGENTA, SIGNAL: CYAN, RGB: VIOLET, SYNC: LIME };
 
 const lt = (g, x, y, s, c, a, size, bold) => g.text(x + s.length * size * .3, y, s, c, a, size, bold);
-const rt = (g, x, y, s, c, a, size, bold) => g.text(x - s.length * size * .3, y, s, c, a, size, bold);
 const pad = (n, k) => String(n).padStart(k, '0');
+let BARC = null;                             // spectrum bar colors, magenta to cyan, built on the first frame
 
 SCENES['s1b-synth-glitch'] = {
   draw(g, t) {
     const W = g.width, H = g.height, S = Math.min(W, H);
     const im = g.image;
     const py = (v) => im ? im.y + v * im.h : v * H;
-    const m = 14, mt = 50, hy = py(.66);
+    const hy = py(.66);
     const bp = ((t + .35) % BURST), bk = Math.floor((t + .35) / BURST), bursting = bp < BDUR, bf = bursting ? 1 - bp / BDUR : 0;
     const beat = t * 2, kick = Math.exp(-(beat % 1) * 5);
 
@@ -33,7 +34,7 @@ SCENES['s1b-synth-glitch'] = {
       const x = right ? W - 20 - ci * 17 : 20 + ci * 17;
       const spd = 40 + 50 * hash(c, 1), head = (hash(c, 2) * (H + 200) + t * spd) % (H + GROW * 14);
       for (let r = 0; r < GROW; r++) {
-        const y = head - r * 14; if (y < mt || y > H - 10) continue;
+        const y = head - r * 14; if (y < MT || y > H - 10) continue;
         const ch = GL[Math.floor(hash(c, r + Math.floor(y / 14), swap) * GL.length)];
         const a = r === 0 ? 1 : (1 - r / GROW) * .85;
         g.text(x, y, ch, r === 0 ? HOT : (c + r) % 5 === 0 ? LIME : right ? CYAN : MAGENTA, a, 12, r === 0);
@@ -41,6 +42,7 @@ SCENES['s1b-synth-glitch'] = {
     }
 
     // Spectrum bars on the horizon, both sides, pumping with the beat.
+    if (!BARC) { BARC = []; for (let i = 0; i < BARS; i++) BARC.push(hex(mix(rgb(MAGENTA), rgb(CYAN), i / (BARS - 1)))); }
     const span = W * .3, bw = span / BARS;
     for (let side = 0; side < 2; side++) {
       for (let i = 0; i < BARS; i++) {
@@ -48,7 +50,7 @@ SCENES['s1b-synth-glitch'] = {
         const lvl = clamp(.25 + .55 * Math.abs(noise(i * .35 + side * 9, t * 1.3)) + .45 * kick * (1 - u * .6), 0, 1.2);
         const h = H * .16 * lvl * (1 + .6 * bf);
         const x = side ? W - (W * .02) - (i + 1) * bw : W * .02 + i * bw;
-        const c = hex(mix(rgb(MAGENTA), rgb(CYAN), u));
+        const c = BARC[i];
         g.rect(x, hy - h, bw * .72, h, c, .5);
         g.rect(x, hy - h - 6 - 8 * kick, bw * .72, 2.5, lvl > .95 ? YELLOW : LIME, .9);
         g.rect(x, hy + 2, bw * .72, h * .35, c, .12);       // reflection on the grid
@@ -64,7 +66,7 @@ SCENES['s1b-synth-glitch'] = {
         const w = W * (.04 + .18 * hash(bk, i, 2) * hash(bk, i, 2));
         const reach = W * .34 * sweep * (.4 + .6 * hash(bk, i, 3));
         const x = left ? reach - w : W - reach;
-        const y = mt + (H - mt) * hash(bk, i, 4), h = 3 + 26 * hash(bk, i, 5) * hash(bk, i, 5);
+        const y = MT + (H - MT) * hash(bk, i, 4), h = 3 + 26 * hash(bk, i, 5) * hash(bk, i, 5);
         const j = (hash(bk, i, Math.floor(t * 30)) - .5) * 24;
         const q = hash(bk, i, 6), c = q > .9 ? LIME : q > .82 ? YELLOW : q > .45 ? MAGENTA : q > .2 ? CYAN : VIOLET;
         g.rect(x + j + 5, y, w, h, MAGENTA, .25 * bf);
@@ -91,7 +93,7 @@ SCENES['s1b-synth-glitch'] = {
     g.glow(W * .5, H * .42, S * .4, INK, .5);
 
     // RGB-split S1B wordmark, upper right, glitching in and out.
-    const wx = W - 150, wy = mt + 70;
+    const wx = W - 150, wy = MT + 70;
     const gk = Math.floor(t * 12), glitch = bursting || hash(gk, 7) > .88;
     const out = hash(Math.floor(t * 5), 8) > .94;
     const off = glitch ? 4 + 14 * hash(gk, 9) : 3 + Math.sin(t * 3);
@@ -109,24 +111,25 @@ SCENES['s1b-synth-glitch'] = {
 
     // HUD frame.
     const cb = S * .05;
-    for (const c of [[m, mt, 1, 1], [W - m, mt, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
-      const jx = bursting ? (hash(bk, c[0], Math.floor(t * 20)) - .5) * 10 : 0;
-      g.line(c[0] + jx, c[1], c[0] + jx + c[2] * cb, c[1], MAGENTA, .95, 2.5);
-      g.line(c[0] + jx, c[1], c[0] + jx, c[1] + c[3] * cb, CYAN, .95, 2.5);
+    for (let q = 0; q < 4; q++) {
+      const dx = q & 1 ? -1 : 1, dy = q & 2 ? -1 : 1, x = dx > 0 ? M : W - M, y = dy > 0 ? MT : H - M;
+      const jx = bursting ? (hash(bk, q, Math.floor(t * 20)) - .5) * 10 : 0;
+      g.line(x + jx, y, x + jx + dx * cb, y, MAGENTA, .95, 2.5);
+      g.line(x + jx, y, x + jx, y + dy * cb, CYAN, .95, 2.5);
     }
     const tk = S * .025;
-    for (let x = m + cb + tk, i = 0; x < W - m - cb; x += tk, i++) {
+    for (let x = M + cb + tk, i = 0; x < W - M - cb; x += tk, i++) {
       const big = i % 5 === 0;
-      g.line(x, mt, x, mt + (big ? 7 : 3), VIOLET, big ? .6 : .3, 1);
-      g.line(x, H - m, x, H - m - (big ? 7 : 3), VIOLET, big ? .6 : .3, 1);
+      g.line(x, MT, x, MT + (big ? 7 : 3), VIOLET, big ? .6 : .3, 1);
+      g.line(x, H - M, x, H - M - (big ? 7 : 3), VIOLET, big ? .6 : .3, 1);
     }
 
     // Status line.
     const clock = Math.floor(t);
     const snr = (18 + 6 * Math.sin(t * .7) - 12 * bf).toFixed(1), loss = Math.floor(8 + 30 * bf + 6 * Math.abs(noise(t * .5, 2)));
-    lt(g, L + 22, mt + 18, 'S1B//SYNTH GLITCH', MAGENTA, 1, 12, true);
-    lt(g, L + 170, mt + 18, `CARRIER 120BPM   T+${pad(Math.floor(clock / 3600), 2)}:${pad(Math.floor(clock / 60) % 60, 2)}:${pad(clock % 60, 2)}   SNR ${snr}dB   PKT LOSS ${pad(loss, 2)}%   CRC ${bursting ? 'FAIL' : 'OK'}`, bursting ? HOT : PALE, .85, 11);
-    if (kick > .5) g.circle(L + 14, mt + 18, 3, MAGENTA, .9);
+    lt(g, L + 22, MT + 18, 'S1B//SYNTH GLITCH', MAGENTA, 1, 12, true);
+    lt(g, L + 170, MT + 18, `CARRIER 120BPM   T+${pad(Math.floor(clock / 3600), 2)}:${pad(Math.floor(clock / 60) % 60, 2)}:${pad(clock % 60, 2)}   SNR ${snr}dB   PKT LOSS ${pad(loss, 2)}%   CRC ${bursting ? 'FAIL' : 'OK'}`, bursting ? HOT : PALE, .85, 11);
+    if (kick > .5) g.circle(L + 14, MT + 18, 3, MAGENTA, .9);
 
     // Signal log, bottom left.
     const rate = 1.3, head = Math.floor(t / rate), slide = smoothstep(0, .25, (t / rate) % 1);
@@ -141,7 +144,7 @@ SCENES['s1b-synth-glitch'] = {
     }
 
     // Scanlines, a rolling beam, and the beat flash on the edges.
-    for (let y = 0; y < H; y += 4) g.rect(0, y, W, 1, INK, .14);
+    for (let y = 0; y < H; y += 6) g.rect(0, y, W, 1, INK, .14);
     const sy = ((t * 90) % (H * 1.6)) - H * .1;
     g.gradient(0, sy - 60, W, 60, 180, '#2de2e600', '#2de2e6', .05);
     g.rect(0, sy, W, 1.5, CYAN, .14);
