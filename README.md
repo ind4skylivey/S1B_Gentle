@@ -26,7 +26,21 @@ Everything on the map is made up. The hostnames and the 10.x addresses are decor
 
 *Rendered by Gentle Shell at t = 2, 8, 20 and 45 seconds.*
 
+## More themes in this repo
+
+Three more S1B themes live next to the original one. Each comes with its own scene and a 2560 x 1440 backdrop picture that the scene draws on top of.
+
+| Theme | Files | What it does |
+|---|---|---|
+| **S1B Red Team Neon** | `s1b-red-team-neon.json`, `.js`, `.webp` | Netrunner city. HUD brackets take over the neon signs, a target-lock reticle hops between windows and breaches each one, hex packet streams scroll down the side columns, an intrusion counter ticks, heavy rain falls, and every 12 seconds or so a power surge arcs across the street. Crimson `#ff2a5f` with cyan `#00e5ff`. |
+| **S1B Blood Moon** | `s1b-blood-moon.json`, `.js`, `.webp` | Eclipse ritual. The moon works as a radar dish: a sweep ring turns around it and lights up blips, satellites ride orbital arcs, a shadow crawls toward totality with an `ECLIPSE %` readout, and every 9 seconds a red shockwave sends the embers up. Blood red `#ff1744` with coral and ember tones. |
+| **S1B Synth Glitch** | `s1b-synth-glitch.json`, `.js`, `.webp` | Signal corruption. Every 4 seconds a datamosh burst sweeps in from both edges, an RGB-split S1B wordmark glitches in and out, spectrum bars on the horizon pump to a 120 BPM carrier, and corrupted glyph columns rain down the sides. Magenta `#ff2bd6` with cyan `#2de2e6`. |
+
+All four keep their HUD text clear of the left workspace panel and the Agent/Terminal buttons, so they also read well in the expanded layout.
+
 ## Palette
+
+The table below is for the original S1B Red Team.
 
 | | Role | Hex |
 |---|---|---|
@@ -45,15 +59,21 @@ The sky behind the scene is a vertical gradient from `#06030a` to `#170a1f`.
 
 ## Install
 
-1. Copy both files from [`themes/`](themes) into the Gentle Shell themes folder:
+1. Copy the theme files from [`themes/`](themes) into the Gentle Shell themes folder:
 
    ```sh
    mkdir -p ~/.local/share/gentle-shell-gpui/themes
    cp themes/s1b-red-team.js themes/s1b-red-team.json ~/.local/share/gentle-shell-gpui/themes/
    ```
 
+   For the other themes, copy all three of their files (`.json`, `.js` and `.webp`). To grab everything at once:
+
+   ```sh
+   cp themes/*.json themes/*.js themes/*.webp ~/.local/share/gentle-shell-gpui/themes/
+   ```
+
 2. Gentle Shell picks up new themes on its own, no restart needed.
-3. Open **Configuration › Theme › Animated backgrounds** and choose **S1B Red Team**.
+3. Open **Configuration › Theme › Animated backgrounds** and choose **S1B Red Team**, **S1B Red Team Neon**, **S1B Blood Moon** or **S1B Synth Glitch**.
 
 The path above is the Linux one. On other systems, use the themes folder Gentle Shell reads custom themes from.
 
@@ -74,7 +94,7 @@ Measured by Gentle Shell's own preview tool on a 1280 x 800 window:
 
 ## Uninstall
 
-Pick another background in Configuration › Theme, then delete the two files:
+Pick another background in Configuration › Theme, then delete the theme's files. For the original one:
 
 ```sh
 rm ~/.local/share/gentle-shell-gpui/themes/s1b-red-team.js ~/.local/share/gentle-shell-gpui/themes/s1b-red-team.json
@@ -86,6 +106,9 @@ rm ~/.local/share/gentle-shell-gpui/themes/s1b-red-team.js ~/.local/share/gentle
 themes/
   s1b-red-team.json   theme definition: colors, sky gradient, scene file
   s1b-red-team.js     the animated scene
+  s1b-red-team-neon.* Red Team Neon: theme, scene and backdrop picture
+  s1b-blood-moon.*    Blood Moon: theme, scene and backdrop picture
+  s1b-synth-glitch.*  Synth Glitch: theme, scene and backdrop picture
 assets/
   demo.gif            hero loop (12 s)
   demo.mp4            longer clip (17 s)
