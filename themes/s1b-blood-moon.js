@@ -136,7 +136,7 @@ SCENES['s1b-blood-moon'] = {
     for (let i = 0; i < ASH; i++) {
       const span = H + 40;
       const y = H + 20 - ((hash(i, 11) * span + t * (8 + 10 * hash(i, 12))) % span);
-      const x = (hash(i, 13) * W + t * 9 + 60 * noise(i, t * .1)) % W;
+      const x = ((hash(i, 13) * W + t * 9 + 60 * noise(i, t * .1)) % W + W) % W;
       g.rect(x, y, 2, 2, SOOT, .22);
     }
 
@@ -179,7 +179,7 @@ SCENES['s1b-blood-moon'] = {
       if (j === 0 && slide < 1) continue;
       const en = LOGS[Math.abs(head - j) % LOGS.length], y = ly0 - (j - 1 + slide) * 14;
       const a = (1 - j / 6) * .95;
-      lt(g, lx, y, pad((head - j) * 13 % 10000, 4), DIM, a, 9);
+      lt(g, lx, y, pad(Math.abs((head - j) * 13) % 10000, 4), DIM, a, 9);
       lt(g, lx + 34, y, '[' + en[0] + ']', TAGC[en[0]], a, 9, true);
       lt(g, lx + 90, y, en[1], PALE, a * .85, 9);
     }

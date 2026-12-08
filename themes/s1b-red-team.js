@@ -69,7 +69,7 @@ SCENES['s1b-red-team'] = {
       if (c >= at) { owned[PATH[i]] = c - at; step = i; }
     }
     const fadeOut = smoothstep(CYCLE - 2, CYCLE, c);   // everything resets at the end of a run
-    if (W !== PW || H !== PH) { P = NODES.map(n => [n[0] * W, n[1] * H]); PW = W; PH = H; }
+    if (!P.length || W !== PW || H !== PH) { P = NODES.map(n => [n[0] * W, n[1] * H]); PW = W; PH = H; }
 
     // Faint coordinate grid: hairlines and dots at the crossings.
     const cell = S * .075;
@@ -206,7 +206,7 @@ SCENES['s1b-red-team'] = {
       const e = LOGS[Math.abs(head - k + run * 5) % LOGS.length], y = ly0 - (k - 1 + slide) * 15;
       if (k === 0 && slide < 1) continue;
       const a = (1 - k / 6) * .95;
-      const ts = String((head - k) * 16 % 3600).padStart(4, '0');
+      const ts = String(Math.abs((head - k) * 16) % 3600).padStart(4, '0');
       lt(g, lx, y, ts, PURPLE, a * .7, 10);
       lt(g, lx + 38, y, `[${e[0]}]`, TAGC[e[0]], a, 10, true);
       lt(g, lx + 100, y, e[1], '#e0ccff', a * .9, 10);

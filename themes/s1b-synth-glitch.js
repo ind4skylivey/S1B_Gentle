@@ -138,7 +138,7 @@ SCENES['s1b-synth-glitch'] = {
       if (j === 0 && slide < 1) continue;
       const en = LOGS[Math.abs(head - j) % LOGS.length], y = ly0 - (j - 1 + slide) * 14;
       const a = (1 - j / 6) * .95;
-      lt(g, lx, y, pad((head - j) * 11 % 10000, 4), DIM, a + .1, 9);
+      lt(g, lx, y, pad(Math.abs((head - j) * 11) % 10000, 4), DIM, a + .1, 9);
       lt(g, lx + 34, y, '[' + en[0] + ']', TAGC[en[0]], a, 9, true);
       lt(g, lx + 104, y, en[1], PALE, a * .85, 9);
     }
