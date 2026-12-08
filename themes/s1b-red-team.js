@@ -6,6 +6,8 @@
 
 const CRIMSON = '#ff2a5f', RED = '#ff4d6d', MAGENTA = '#ff2bd6', PURPLE = '#b67cff';
 const CYAN = '#3ee6ff', DIM = '#5a3a78', INK = '#07030c', HOT = '#ffd6e4';
+// HUD text inset: L clears the expanded layout's left workspace panel, LB the Agent/Terminal buttons.
+const L = 290, LB = 96;
 
 // Hosts: x, y (fractions of the window), name, address, shape (0 square, 1 diamond).
 const NODES = [
@@ -187,13 +189,13 @@ SCENES['s1b-red-team'] = {
     const mm = String(Math.floor(clock / 60) % 60).padStart(2, '0'), ss = String(clock % 60).padStart(2, '0');
     const phase = step < 0 ? 'STANDBY' : PHASES[step];
     const pw = owned.filter(v => v >= 0).length - 1;
-    lt(g, m + 22, mt + 18, 'S1B//RED TEAM', CRIMSON, 1, 12, true);
-    lt(g, m + 140, mt + 18, `OP NIGHTFALL   T+${hh}:${mm}:${ss}   PHASE ${phase}   HOSTS ${pw}/${NODES.length - 1}`, '#c99bff', .85, 11);
-    if (Math.floor(t * 1.5) % 2) g.circle(m + 16, mt + 18, 3, CRIMSON, .9);
+    lt(g, L + 22, mt + 18, 'S1B//RED TEAM', CRIMSON, 1, 12, true);
+    lt(g, L + 140, mt + 18, `OP NIGHTFALL   T+${hh}:${mm}:${ss}   PHASE ${phase}   HOSTS ${pw}/${NODES.length - 1}`, '#c99bff', .85, 11);
+    if (Math.floor(t * 1.5) % 2) g.circle(L + 16, mt + 18, 3, CRIMSON, .9);
 
     // Ops log, bottom left: newest line at the bottom, scrolling up.
     const rate = 1.6, head = Math.floor(t / rate), slide = smoothstep(0, .25, (t / rate) % 1);
-    const lx = m + 22, ly0 = H - m - 22;
+    const lx = L + 22, ly0 = H - LB;
     for (let k = 0; k < 6; k++) {
       const e = LOGS[Math.abs(head - k + run * 5) % LOGS.length], y = ly0 - (k - 1 + slide) * 15;
       if (k === 0 && slide < 1) continue;
