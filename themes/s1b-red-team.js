@@ -6,6 +6,9 @@
 
 const CRIMSON = '#ff2a5f', RED = '#ff4d6d', MAGENTA = '#ff2bd6', PURPLE = '#b67cff';
 const CYAN = '#3ee6ff', DIM = '#5a3a78', INK = '#07030c', HOT = '#ffd6e4';
+// HUD text inset: L clears the expanded layout's left workspace panel, LB the Agent/Terminal buttons.
+const L = 290, LB = 96;
+const M = 14, MT = 50;                       // HUD edge margin; MT keeps it clear of the tab bar
 
 // Hosts: x, y (fractions of the window), name, address, shape (0 square, 1 diamond).
 const NODES = [
@@ -42,6 +45,10 @@ const LOGS = [
 ];
 const TAGC = { RECON: PURPLE, OPS: CYAN, PIVOT: CRIMSON, EXFIL: MAGENTA };
 
+// Per-frame state kept between frames: host ownership, and host positions rebuilt on resize.
+const owned = new Array(NODES.length);
+let P = [], PW = 0, PH = 0;
+
 // Left-aligned mono text (g.text centers it).
 const lt = (g, x, y, s, c, a, size, bold) => g.text(x + s.length * size * .3, y, s, c, a, size, bold);
 
@@ -54,7 +61,7 @@ SCENES['s1b-red-team'] = {
   draw(g, t) {
     const W = g.width, H = g.height, S = Math.min(W, H);
     const c = t % CYCLE, run = Math.floor(t / CYCLE);
-    const owned = new Array(NODES.length).fill(-1);   // time since taken, -1 = not yet
+    owned.fill(-1);                                    // time since taken, -1 = not yet
     owned[0] = 99;
     let step = -1;
     for (let i = 0; i < PATH.length; i++) {
@@ -62,7 +69,7 @@ SCENES['s1b-red-team'] = {
       if (c >= at) { owned[PATH[i]] = c - at; step = i; }
     }
     const fadeOut = smoothstep(CYCLE - 2, CYCLE, c);   // everything resets at the end of a run
-    const P = NODES.map(n => [n[0] * W, n[1] * H]);
+    if (!P.length || W !== PW || H !== PH) { P = NODES.map(n => [n[0] * W, n[1] * H]); PW = W; PH = H; }
 
     // Faint coordinate grid: hairlines and dots at the crossings.
     const cell = S * .075;
@@ -91,7 +98,7 @@ SCENES['s1b-red-team'] = {
 
     // Links: dim when idle, red once both ends are ours, with packets running.
     for (let l = 0; l < LINKS.length; l++) {
-      const [a, b] = LINKS[l], A = P[a], B = P[b];
+      const a = LINKS[l][0], b = LINKS[l][1], A = P[a], B = P[b];
       const hot = owned[a] >= 0 && owned[b] >= 0;
       g.line(A[0], A[1], B[0], B[1], hot ? CRIMSON : DIM, (hot ? .95 : .62) * (1 - fadeOut * .7), hot ? 2.2 : 1.4);
       const n = hot ? 2 : 1;
@@ -143,12 +150,12 @@ SCENES['s1b-red-team'] = {
     const acq = 1 - smoothstep(T0 + STEP * 2, T0 + STEP * 4, c) + fadeOut;
     const wob = S * .05 * acq;
     const rx = tx + Math.sin(t * 1.7) * wob, ry = ty + Math.cos(t * 1.3) * wob;
-    const B = S * (.055 + .035 * acq + .004 * Math.sin(t * 4)), L = B * .45;
+    const B = S * (.055 + .035 * acq + .004 * Math.sin(t * 4)), Lb = B * .45;
     const rc = acq > .5 ? '#c99bff' : '#ff3d6e';
     g.glow(rx, ry, B * 1.8, acq > .5 ? PURPLE : CRIMSON, .22 + .1 * Math.sin(t * 5));
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      g.line(rx + sx * B, ry + sy * B, rx + sx * (B - L), ry + sy * B, rc, 1, 3);
-      g.line(rx + sx * B, ry + sy * B, rx + sx * B, ry + sy * (B - L), rc, 1, 3);
+      g.line(rx + sx * B, ry + sy * B, rx + sx * (B - Lb), ry + sy * B, rc, 1, 3);
+      g.line(rx + sx * B, ry + sy * B, rx + sx * B, ry + sy * (B - Lb), rc, 1, 3);
     }
     g.line(rx - B * 1.6, ry, rx - B * .35, ry, rc, .9, 1.5);
     g.line(rx + B * .35, ry, rx + B * 1.6, ry, rc, .9, 1.5);
@@ -165,47 +172,48 @@ SCENES['s1b-red-team'] = {
     g.text(rx, ry + B + 27, owned[11] >= 0 ? 'DOMAIN ADMIN  // PWNED' : 'KERBEROS  // HIGH VALUE', rc, .8, 10);
 
     // HUD frame: corner brackets and ruler ticks along the edges.
-    const m = 14, mt = 50, cb = S * .05;   // mt: clear of the app's tab bar
-    for (const [x, y, dx, dy] of [[m, mt, 1, 1], [W - m, mt, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
+    const cb = S * .05;
+    for (let q = 0; q < 4; q++) {
+      const dx = q & 1 ? -1 : 1, dy = q & 2 ? -1 : 1, x = dx > 0 ? M : W - M, y = dy > 0 ? MT : H - M;
       g.line(x, y, x + dx * cb, y, CRIMSON, .95, 2.5);
       g.line(x, y, x, y + dy * cb, CRIMSON, .95, 2.5);
     }
     const tk = S * .025;
-    for (let x = m + cb + tk, i = 0; x < W - m - cb; x += tk, i++) {
+    for (let x = M + cb + tk, i = 0; x < W - M - cb; x += tk, i++) {
       const big = i % 5 === 0;
-      g.line(x, mt, x, mt + (big ? 7 : 3), PURPLE, big ? .7 : .4, 1);
-      g.line(x, H - m, x, H - m - (big ? 7 : 3), PURPLE, big ? .7 : .4, 1);
+      g.line(x, MT, x, MT + (big ? 7 : 3), PURPLE, big ? .7 : .4, 1);
+      g.line(x, H - M, x, H - M - (big ? 7 : 3), PURPLE, big ? .7 : .4, 1);
     }
-    for (let y = mt + cb + tk, i = 0; y < H - m - cb; y += tk, i++) {
+    for (let y = MT + cb + tk, i = 0; y < H - M - cb; y += tk, i++) {
       const big = i % 5 === 0;
-      g.line(m, y, m + (big ? 7 : 3), y, PURPLE, big ? .7 : .4, 1);
-      if (big) lt(g, m + 10, y, String(Math.round(y)).padStart(4, '0'), PURPLE, .55, 9);
+      g.line(M, y, M + (big ? 7 : 3), y, PURPLE, big ? .7 : .4, 1);
+      if (big) lt(g, M + 10, y, String(Math.round(y)).padStart(4, '0'), PURPLE, .55, 9);
     }
 
     // Status line, top left.
     const clock = Math.floor(t), hh = String(Math.floor(clock / 3600)).padStart(2, '0');
     const mm = String(Math.floor(clock / 60) % 60).padStart(2, '0'), ss = String(clock % 60).padStart(2, '0');
     const phase = step < 0 ? 'STANDBY' : PHASES[step];
-    const pw = owned.filter(v => v >= 0).length - 1;
-    lt(g, m + 22, mt + 18, 'S1B//RED TEAM', CRIMSON, 1, 12, true);
-    lt(g, m + 140, mt + 18, `OP NIGHTFALL   T+${hh}:${mm}:${ss}   PHASE ${phase}   HOSTS ${pw}/${NODES.length - 1}`, '#c99bff', .85, 11);
-    if (Math.floor(t * 1.5) % 2) g.circle(m + 16, mt + 18, 3, CRIMSON, .9);
+    const pw = step + 1;                               // hosts on PATH are all different
+    lt(g, L + 22, MT + 18, 'S1B//RED TEAM', CRIMSON, 1, 12, true);
+    lt(g, L + 140, MT + 18, `OP NIGHTFALL   T+${hh}:${mm}:${ss}   PHASE ${phase}   HOSTS ${pw}/${NODES.length - 1}`, '#c99bff', .85, 11);
+    if (Math.floor(t * 1.5) % 2) g.circle(L + 14, MT + 18, 3, CRIMSON, .9);
 
     // Ops log, bottom left: newest line at the bottom, scrolling up.
     const rate = 1.6, head = Math.floor(t / rate), slide = smoothstep(0, .25, (t / rate) % 1);
-    const lx = m + 22, ly0 = H - m - 22;
+    const lx = L + 22, ly0 = H - LB;
     for (let k = 0; k < 6; k++) {
       const e = LOGS[Math.abs(head - k + run * 5) % LOGS.length], y = ly0 - (k - 1 + slide) * 15;
       if (k === 0 && slide < 1) continue;
       const a = (1 - k / 6) * .95;
-      const ts = String((head - k) * 16 % 3600).padStart(4, '0');
+      const ts = String(Math.abs((head - k) * 16) % 3600).padStart(4, '0');
       lt(g, lx, y, ts, PURPLE, a * .7, 10);
       lt(g, lx + 38, y, `[${e[0]}]`, TAGC[e[0]], a, 10, true);
       lt(g, lx + 100, y, e[1], '#e0ccff', a * .9, 10);
     }
 
     // Scanlines, a slow bright band rolling down, and a rare glitch.
-    for (let y = 0; y < H; y += 5) g.rect(0, y, W, 1, INK, .14);
+    for (let y = 0; y < H; y += 6) g.rect(0, y, W, 1, INK, .14);
     const by = ((t * 55) % (H + 160)) - 80;
     g.gradient(0, by, W, 80, 180, '#ff2a5f00', '#ff2a5f', .07);
     const p = t % 11;
